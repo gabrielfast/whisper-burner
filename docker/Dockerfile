@@ -28,6 +28,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # but that path is not on LD_LIBRARY_PATH by default, so CTranslate2 can't load them.
 ENV LD_LIBRARY_PATH=/usr/local/lib/python3.12/site-packages/nvidia/cublas/lib:/usr/local/lib/python3.12/site-packages/nvidia/cudnn/lib
 
+# faster-whisper 1.2.1 passes metadata_errors, which newer PyAV releases removed
+RUN pip install --no-cache-dir "av<16" sentencepiece
+
 WORKDIR /app
 
 CMD ["uvicorn", "api_server:app", "--host", "0.0.0.0", "--port", "5000"]

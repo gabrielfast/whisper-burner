@@ -27,21 +27,24 @@ services:
               count: all
               capabilities: [gpu]
     environment:
-      - WHISPER_MODEL=${WHISPER_MODEL:-medium}
+      - WHISPER_MODEL=${WHISPER_MODEL:-small}
       - DEVICE=cuda
-      - COMPUTE_TYPE=float16
+      - COMPUTE_TYPE=int8_float16
       - BEAM_SIZE=5
       - MODEL_CACHE=/models
-      - NUM_WORKERS=${NUM_WORKERS:-2}
+      - NUM_WORKERS=${NUM_WORKERS:-1}
+      - MT_MODEL=${MT_MODEL:-michaelfeil/ct2fast-m2m100_1.2B}
+      - MT_SOURCE_LANG=${MT_SOURCE_LANG:-es}
       - LOG_RESULT=${LOG_RESULT:-false}
       - PYTHONDONTWRITEBYTECODE=1
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     healthcheck: *healthcheck
     volumes:
       - whisper-models:/models
       - ../videos:/app
       - ./api_server.py:/app/api_server.py:ro
+      - ./local_mt.py:/app/local_mt.py:ro
       - ./batch_transcribe.py:/opt/batch_transcribe.py:ro
       - ./translate_srt.py:/opt/translate_srt.py:ro
 
@@ -57,22 +60,25 @@ services:
       - 1.1.1.1
       - 8.8.8.8
     environment:
-      - WHISPER_MODEL=${WHISPER_MODEL:-medium}
+      - WHISPER_MODEL=${WHISPER_MODEL:-small}
       - DEVICE=cpu
       - COMPUTE_TYPE=int8
       - BEAM_SIZE=1
       - MODEL_CACHE=/models
       - NUM_WORKERS=${NUM_WORKERS:-1}
       - CPU_THREADS=${CPU_THREADS:-0}
+      - MT_MODEL=${MT_MODEL:-michaelfeil/ct2fast-m2m100_1.2B}
+      - MT_SOURCE_LANG=${MT_SOURCE_LANG:-es}
       - LOG_RESULT=${LOG_RESULT:-false}
       - PYTHONDONTWRITEBYTECODE=1
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     healthcheck: *healthcheck
     volumes:
       - whisper-models:/models
       - ../videos:/app
       - ./api_server.py:/app/api_server.py:ro
+      - ./local_mt.py:/app/local_mt.py:ro
       - ./batch_transcribe.py:/opt/batch_transcribe.py:ro
       - ./translate_srt.py:/opt/translate_srt.py:ro
 

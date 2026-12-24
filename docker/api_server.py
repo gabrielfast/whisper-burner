@@ -7,6 +7,7 @@ import time
 from contextlib import asynccontextmanager
 
 from faster_whisper import WhisperModel
+import local_mt
 from deep_translator import GoogleTranslator
 from fastapi import FastAPI, Form, UploadFile
 from fastapi.responses import JSONResponse
@@ -117,6 +118,9 @@ async def lifespan(app: FastAPI):
         _CPU_THREADS, _MODEL_CACHE, _LOG_RESULT,
     )
     _get_model(_DEFAULT_MODEL)
+    if local_mt.enabled():
+        local_mt.load()
+        log.info("Local translation model ready.")
     log.info("Ready to serve.")
     yield
     log.info("Shutting down.")
@@ -226,7 +230,8 @@ async def translate(
     t0 = time.perf_counter()
     try:
         result = await asyncio.to_thread(
-            GoogleTranslator(source="auto", target=target).translate, text
+            lambda: local_mt.translate(text, target) if local_mt.enabled()
+            else GoogleTranslator(source="auto", target=target).translate(text)
         )
         translated = result or text
     except Exception as exc:
