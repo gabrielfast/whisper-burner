@@ -19,7 +19,7 @@ _tokenizer = None
 
 
 def enabled() -> bool:
-    return bool(_MODEL)
+    return _MODEL not in ("", "none")
 
 
 def load() -> None:

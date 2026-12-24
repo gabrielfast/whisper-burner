@@ -3,6 +3,7 @@ cd /d "%~dp0"
 set "APP=src\WhisperLive\bin\Release\net9.0-windows10.0.22621.0\WhisperLive.exe"
 if not exist "%APP%" dotnet build src\WhisperLive\WhisperLive.csproj -c Release -v quiet
 if not exist "%APP%" ( echo Falha ao compilar o app. & pause & exit /b 1 )
+docker info >nul 2>&1 || ( echo Iniciando o Docker Desktop... & docker desktop start )
 docker compose -f docker\docker-compose.yml --profile gpu up -d
 if errorlevel 1 ( echo Abra o Docker Desktop e tente de novo. & pause & exit /b 1 )
 echo Aguardando o motor de legendas...
