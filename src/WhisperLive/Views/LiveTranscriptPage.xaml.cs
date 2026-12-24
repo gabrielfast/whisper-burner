@@ -1,4 +1,4 @@
-﻿﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -10,6 +10,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using WhisperLive.Helpers;
 using WhisperLive.Infrastructure;
 using WhisperLive.Models;
 using WhisperLive.Services.Assistant;
@@ -73,6 +74,8 @@ public sealed partial class LiveTranscriptPage : Page
         Manager.ApiStalled += OnApiStalled;
         CurrentApp.TranscriptViewModel.Segments.CollectionChanged += OnSegmentsChanged;
         if (App.CaptionOverlay is { } overlayOnLoad) overlayOnLoad.Hidden += OnOverlayHidden;
+        if (App.CaptionOverlay is { } captions) captions.LayoutChanged += OnCaptionLayoutChanged;
+        SyncCaptionControls();
 
         if (string.IsNullOrEmpty(PreContextBox.Text))
             PreContextBox.Text = _settings.DefaultSessionContext;
@@ -101,6 +104,7 @@ public sealed partial class LiveTranscriptPage : Page
         Manager.ApiStalled -= OnApiStalled;
         CurrentApp.TranscriptViewModel.Segments.CollectionChanged -= OnSegmentsChanged;
         if (App.CaptionOverlay is { } overlayOnUnload) overlayOnUnload.Hidden -= OnOverlayHidden;
+        if (App.CaptionOverlay is { } captions) captions.LayoutChanged -= OnCaptionLayoutChanged;
         _chatMessages.CollectionChanged -= _onChatCollectionChanged;
         _askCts?.Cancel();
         _askCts?.Dispose();
@@ -111,7 +115,7 @@ public sealed partial class LiveTranscriptPage : Page
     {
         if (e.Action == NotifyCollectionChangedAction.Add &&
             Manager.State == RecordingState.Recording &&
-            App.CaptionOverlay?.AppWindow.IsVisible == false)
+            App.CaptionOverlay?.IsDismissed == true)
         {
             ShowOverlayButton.Visibility = Visibility.Visible;
         }
@@ -230,7 +234,7 @@ public sealed partial class LiveTranscriptPage : Page
                 DotPulseStoryboard.Begin();
                 AutomationProperties.SetName(MainButton, "Stop recording");
                 SetStatusDot("StatusDotErrorBrush", "Recording");
-                App.CaptionOverlay?.AppWindow.Show();
+                App.CaptionOverlay?.ShowOverlay();
                 break;
 
             case RecordingState.Paused:
@@ -272,9 +276,6 @@ public sealed partial class LiveTranscriptPage : Page
             }
 
             CurrentApp.TranscriptViewModel.Clear();
-            App.CaptionOverlay?.SetLanguage(
-                _settings.Language,
-                _settings.EnableTranslation ? TranslationSvc.TargetLanguage : null);
 
             if (_settings.EnableAssistant)
                 Assistant.StartSession(sessionContext);
@@ -320,9 +321,51 @@ public sealed partial class LiveTranscriptPage : Page
         CurrentApp.SubtitleService.StartSession();
     }
 
+    // ── Caption layout controls ───────────────────────────────────────────────
+
+    private static readonly MonitorInfo CaptionsOff = new("", "Desativado", default, default, false);
+
+    private bool _syncingCaptions;
+    private IReadOnlyList<MonitorInfo>? _listedMonitors;
+
+    private void OnCaptionLayoutChanged(object? sender, EventArgs e) => SyncCaptionControls();
+
+    private void SyncCaptionControls()
+    {
+        if (App.CaptionOverlay is not { } captions) return;
+        _syncingCaptions = true;
+        if (_listedMonitors != captions.Monitors)
+        {
+            _listedMonitors = captions.Monitors;
+            CaptionMonitorBox.ItemsSource = new List<MonitorInfo> { CaptionsOff }.Concat(captions.Monitors).ToList();
+        }
+        CaptionMonitorBox.SelectedItem = captions.IsEnabled ? captions.CurrentMonitor : CaptionsOff;
+        CaptionLayoutControls.Visibility = captions.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
+        CaptionFontLabel.Text = captions.FontSizeText;
+        CaptionLinesLabel.Text = captions.LineCountText;
+        _syncingCaptions = false;
+    }
+
+    private void OnCaptionMonitorChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingCaptions || CaptionMonitorBox.SelectedItem is not MonitorInfo monitor) return;
+        if (monitor == CaptionsOff)
+        {
+            App.CaptionOverlay?.Disable();
+            ShowOverlayButton.Visibility = Visibility.Collapsed;
+        }
+        else App.CaptionOverlay?.SelectMonitor(monitor.Id);
+    }
+
+    private void OnCaptionSmallerClicked(object sender, RoutedEventArgs e) => App.CaptionOverlay?.StepFontSize(-1);
+    private void OnCaptionLargerClicked(object sender, RoutedEventArgs e) => App.CaptionOverlay?.StepFontSize(1);
+    private void OnCaptionFewerLinesClicked(object sender, RoutedEventArgs e) => App.CaptionOverlay?.StepLineCount(-1);
+    private void OnCaptionMoreLinesClicked(object sender, RoutedEventArgs e) => App.CaptionOverlay?.StepLineCount(1);
+    private void OnCaptionPreviewClicked(object sender, RoutedEventArgs e) => App.CaptionOverlay?.ShowPreview();
+
     private void OnShowOverlayClicked(object sender, RoutedEventArgs e)
     {
-        App.CaptionOverlay?.AppWindow.Show();
+        App.CaptionOverlay?.ShowOverlay();
         ShowOverlayButton.Visibility = Visibility.Collapsed;
     }
 

@@ -703,6 +703,25 @@
         <!-- Row 2: button bar — spans full outer-grid width so HorizontalAlignment="Center"
              always means page center, independent of NavigationView width or AssistantPanel state -->
         <StackPanel Grid.Row="2" Margin="0,16,0,0" HorizontalAlignment="Center" Spacing="12">
+            <!-- Caption layout: set from here when the caption screen is out of sight -->
+            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="4">
+                <TextBlock Margin="0,0,4,0" VerticalAlignment="Center" Text="Legenda em" />
+                <ComboBox
+                    x:Name="CaptionMonitorBox"
+                    Width="270"
+                    AutomationProperties.Name="Tela da legenda"
+                    DisplayMemberPath="Label"
+                    SelectionChanged="OnCaptionMonitorChanged" />
+                <StackPanel x:Name="CaptionLayoutControls" Orientation="Horizontal" Spacing="4">
+                    <Button Margin="12,0,0,0" AutomationProperties.Name="Diminuir letra" Click="OnCaptionSmallerClicked" Content="A−" />
+                    <TextBlock x:Name="CaptionFontLabel" Width="28" VerticalAlignment="Center" TextAlignment="Center" />
+                    <Button AutomationProperties.Name="Aumentar letra" Click="OnCaptionLargerClicked" Content="A+" />
+                    <Button Margin="12,0,0,0" AutomationProperties.Name="Mostrar menos linhas" Click="OnCaptionFewerLinesClicked" Content="−" />
+                    <TextBlock x:Name="CaptionLinesLabel" Width="60" VerticalAlignment="Center" TextAlignment="Center" />
+                    <Button AutomationProperties.Name="Mostrar mais linhas" Click="OnCaptionMoreLinesClicked" Content="+" />
+                    <Button Margin="12,0,0,0" Click="OnCaptionPreviewClicked" Content="Testar" ToolTipService.ToolTip="Mostra uma legenda de exemplo por 8 segundos" />
+                </StackPanel>
+            </StackPanel>
             <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="8">
 
                 <!-- New session: idle only, when prior transcript exists -->

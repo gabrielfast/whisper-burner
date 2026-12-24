@@ -100,6 +100,7 @@
                             Width="160"
                             HorizontalAlignment="Right"
                             SelectionChanged="OnTranslationTargetChanged">
+                            <ComboBoxItem Content="pt" />
                             <ComboBoxItem Content="vi" />
                             <ComboBoxItem Content="en" />
                             <ComboBoxItem Content="ja" />
